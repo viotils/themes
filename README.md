@@ -1,15 +1,14 @@
-# Viotils
+# Viotils Themes
 
-A Rust-first monorepo for native applications, desktop tooling, and design systems.
+A Rust-first monorepo for desktop theme packages and theme tooling in the Viotils namespace.
 
-Viotils is an independent project brand rather than a COSMIC-only workspace. COSMIC is its first desktop target. The brand carries the violet accent forward without tying the repository to one platform or one kind of software.
+COSMIC is the first supported desktop target, but the repository is structured so additional themes and target formats can share the same build and validation pipeline.
 
-The first project is **Minimal Violet**: a restrained dark/light COSMIC theme with low-noise surfaces, subtle geometry, and a soft violet accent.
+The first theme family is **Minimal Violet**: a restrained dark/light COSMIC theme with low-noise surfaces, subtle geometry, and a soft violet accent.
 
 ## Layout
 
 ```text
-apps/                         Native applications (future work)
 themes/minimal-violet/        Theme source files, generated bundles, preview assets
 tools/cosmic-theme-forge/     Rust CLI for building, validating, packaging, and installing COSMIC themes
 ```
