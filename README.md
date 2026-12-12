@@ -1,15 +1,17 @@
-# COSMIC Native Workspace
+# Vioctis
 
-A Rust-first monorepo for native software and design work for the COSMIC desktop.
+A Rust-first monorepo for native applications, desktop tooling, and design systems.
+
+Vioctis is an independent project brand rather than a COSMIC-only workspace. COSMIC is its first desktop target. The name combines a violet accent with a darker, night-oriented aesthetic.
 
 The first project is **Minimal Violet**: a restrained dark/light COSMIC theme with low-noise surfaces, subtle geometry, and a soft violet accent.
 
 ## Layout
 
 ```text
-apps/                         Native COSMIC applications (future work)
+apps/                         Native applications (future work)
 themes/minimal-violet/        Theme source files, generated bundles, preview assets
-tools/cosmic-theme-forge/     Rust CLI for building, validating, packaging, and installing themes
+tools/cosmic-theme-forge/     Rust CLI for building, validating, packaging, and installing COSMIC themes
 ```
 
 ## Minimal Violet
@@ -17,9 +19,8 @@ tools/cosmic-theme-forge/     Rust CLI for building, validating, packaging, and 
 Minimal Violet is designed around:
 
 - very low visual noise;
-- slightly rounded, consistent geometry;
+- restrained, consistent geometry;
 - opaque surfaces by default;
-- slightly restrained geometry;
 - a soft violet accent: `#A78BFA` in dark mode and `#6D5BD0` in light mode;
 - gentle built-in gradient backgrounds, with no downloaded wallpaper assets.
 
@@ -81,7 +82,7 @@ git push origin main --tags
 
 ## Attribution and license
 
-Theme configuration structure is derived from System76's COSMIC theme bundles. The derived configuration and this repository are distributed under the GNU General Public License v3.0. See [LICENSE.md](LICENSE.md).
+Theme configuration structure is derived from System76's COSMIC theme bundles. The derived configuration and this repository are distributed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
 
 Original preview artwork in this repository is dedicated to the public domain under CC0.
 

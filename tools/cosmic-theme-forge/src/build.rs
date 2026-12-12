@@ -14,13 +14,13 @@ const MODES: [ModeSpec; 2] = [
         mode: "dark",
         slug: "minimal-violet-dark",
         name: "Minimal Violet Dark",
-        package_id: "dev.pacan.cosmic.minimal-violet-dark",
+        package_id: "dev.vioctis.minimal-violet-dark",
     },
     ModeSpec {
         mode: "light",
         slug: "minimal-violet-light",
         name: "Minimal Violet Light",
-        package_id: "dev.pacan.cosmic.minimal-violet-light",
+        package_id: "dev.vioctis.minimal-violet-light",
     },
 ];
 
