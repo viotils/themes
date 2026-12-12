@@ -1,8 +1,8 @@
-# Vioctis
+# Viotils
 
 A Rust-first monorepo for native applications, desktop tooling, and design systems.
 
-Vioctis is an independent project brand rather than a COSMIC-only workspace. COSMIC is its first desktop target. The name combines a violet accent with a darker, night-oriented aesthetic.
+Viotils is an independent project brand rather than a COSMIC-only workspace. COSMIC is its first desktop target. The brand carries the violet accent forward without tying the repository to one platform or one kind of software.
 
 The first project is **Minimal Violet**: a restrained dark/light COSMIC theme with low-noise surfaces, subtle geometry, and a soft violet accent.
 
