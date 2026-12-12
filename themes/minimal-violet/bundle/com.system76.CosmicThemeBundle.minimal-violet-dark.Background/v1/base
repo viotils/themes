@@ -1,0 +1,16 @@
+(
+    output: "all",
+    source: Color(Gradient((
+        colors: [
+            (0.005182, 0.005182, 0.007499),
+            (0.008568, 0.006995, 0.015996),
+        ],
+        radius: 135.0,
+    ))),
+    filter_by_theme: false,
+    rotation_frequency: 3600,
+    transition_duration: 500,
+    filter_method: Lanczos,
+    scaling_mode: Zoom,
+    sampling_method: Alphanumeric,
+)

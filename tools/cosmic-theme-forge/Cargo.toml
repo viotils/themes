@@ -1,0 +1,16 @@
+[package]
+name = "cosmic-theme-forge"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Build, package, validate, and install COSMIC theme bundles"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+cosmic-bg-config = { git = "https://github.com/pop-os/cosmic-bg", rev = "243990320904ac1f80f8888babd34e864f974bd0" }
+cosmic-config = { git = "https://github.com/pop-os/libcosmic", rev = "be7937d5c2495d002311709d0e68c3f8f845265a" }
+cosmic-theme = { git = "https://github.com/pop-os/libcosmic", rev = "be7937d5c2495d002311709d0e68c3f8f845265a" }
+ron = "0.12.3"
+zip = "9"
