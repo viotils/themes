@@ -32,9 +32,14 @@ Build output:
 ```text
 dist/minimal-violet-dark-0.1.0.zip
 dist/minimal-violet-light-0.1.0.zip
+dist/SHA256SUMS
 ```
 
 The zip files can be imported from COSMIC Settings.
+
+## Release
+
+Tags use per-theme versions, for example `minimal-violet-v0.1.0`. Tag builds attach the zip archives and `SHA256SUMS` to a GitHub Release.
 
 ## Install locally
 

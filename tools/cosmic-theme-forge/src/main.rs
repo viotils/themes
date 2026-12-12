@@ -72,6 +72,7 @@ fn main() -> Result<()> {
             for theme in &built {
                 println!("built {} -> {}", theme.slug, theme.archive_path.display());
             }
+            println!("wrote {}", dist_dir.join("SHA256SUMS").display());
         }
         Command::Install {
             theme_dir,

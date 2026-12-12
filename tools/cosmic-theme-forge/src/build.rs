@@ -1,11 +1,13 @@
+use std::collections::BTreeSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail, ensure};
 use cosmic_theme::ThemeBuilder;
+use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
-use zip::{CompressionMethod, ZipArchive, ZipWriter};
+use zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
 
 pub const PACKAGE_VERSION: &str = "0.1.0";
 
@@ -75,6 +77,7 @@ pub fn build_all(theme_dir: &Path, dist_dir: &Path) -> Result<Vec<BuiltTheme>> {
     for spec in modes().iter().copied() {
         built.push(build_one(spec, theme_dir, dist_dir, &bundle_dir)?);
     }
+    write_checksums(dist_dir, &built)?;
     Ok(built)
 }
 
@@ -160,6 +163,31 @@ fn build_one(
     })
 }
 
+fn write_checksums(dist_dir: &Path, built: &[BuiltTheme]) -> Result<()> {
+    let mut contents = String::new();
+    for theme in built {
+        let file_name = theme
+            .archive_path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .context("archive path has no valid UTF-8 file name")?;
+        let bytes = fs::read(&theme.archive_path)
+            .with_context(|| format!("cannot read {}", theme.archive_path.display()))?;
+        contents.push_str(&format!("{}  {file_name}\n", sha256_hex(&bytes)));
+    }
+
+    let checksums_path = dist_dir.join("SHA256SUMS");
+    fs::write(&checksums_path, contents)
+        .with_context(|| format!("cannot write {}", checksums_path.display()))
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 fn write_part(
     bundle_dir: &Path,
     base_id: &str,
@@ -186,6 +214,7 @@ fn write_archive(
     let mut zip = ZipWriter::new(file);
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
+        .last_modified_time(DateTime::default())
         .unix_permissions(0o644);
 
     zip.start_file(format!("{base_id}.metainfo.xml"), options)?;
@@ -225,6 +254,9 @@ fn metainfo(spec: ModeSpec) -> String {
 <component type="generic">
   <id>{package_id}</id>
   <name>{name}</name>
+  <developer id="io.github.viotils">
+    <name>Viotils</name>
+  </developer>
   <summary>COSMIC theme bundle</summary>
   <description>
     <p>A minimalist COSMIC theme bundle with restrained surfaces and a soft violet accent.</p>
@@ -280,6 +312,61 @@ pub fn validate_all(theme_dir: &Path, dist_dir: &Path) -> Result<()> {
         let archive_path = dist_dir.join(format!("{}-{PACKAGE_VERSION}.zip", spec.slug));
         validate_archive(spec, &archive_path)?;
     }
+    validate_checksums(dist_dir)?;
+    Ok(())
+}
+
+fn validate_checksums(dist_dir: &Path) -> Result<()> {
+    let checksums_path = dist_dir.join("SHA256SUMS");
+    ensure!(
+        checksums_path.is_file(),
+        "missing checksum file {}; run `cargo run -p cosmic-theme-forge -- build` first",
+        checksums_path.display()
+    );
+
+    let contents = fs::read_to_string(&checksums_path)
+        .with_context(|| format!("cannot read {}", checksums_path.display()))?;
+    let mut expected = modes()
+        .iter()
+        .map(|spec| format!("{}-{PACKAGE_VERSION}.zip", spec.slug))
+        .collect::<BTreeSet<_>>();
+
+    for (line_index, line) in contents.lines().enumerate() {
+        let line_number = line_index + 1;
+        let (expected_hash, file_name) = line.split_once("  ").with_context(|| {
+            format!(
+                "invalid checksum line {line_number} in {}",
+                checksums_path.display()
+            )
+        })?;
+        ensure!(
+            expected_hash.len() == 64 && expected_hash.bytes().all(|byte| byte.is_ascii_hexdigit()),
+            "invalid SHA256 hash on line {line_number} in {}",
+            checksums_path.display()
+        );
+        ensure!(
+            expected.remove(file_name),
+            "unexpected or duplicate checksum entry {file_name} in {}",
+            checksums_path.display()
+        );
+
+        let archive_path = dist_dir.join(file_name);
+        let bytes = fs::read(&archive_path)
+            .with_context(|| format!("cannot read {}", archive_path.display()))?;
+        let actual_hash = sha256_hex(&bytes);
+        ensure!(
+            actual_hash == expected_hash,
+            "checksum mismatch for {}",
+            archive_path.display()
+        );
+    }
+
+    ensure!(
+        expected.is_empty(),
+        "missing checksum entries in {}: {}",
+        checksums_path.display(),
+        expected.into_iter().collect::<Vec<_>>().join(", ")
+    );
     Ok(())
 }
 
@@ -332,4 +419,75 @@ fn validate_archive(spec: ModeSpec, archive_path: &Path) -> Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn test_dir(name: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("system time before Unix epoch")
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "cosmic-theme-forge-{name}-{}-{nonce}",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn archives_are_reproducible_and_contain_expected_entries() {
+        let dir = test_dir("archive");
+        fs::create_dir_all(&dir).expect("cannot create test directory");
+        let spec = modes()[0];
+        let base_id = spec.base_id();
+        let first = dir.join("first.zip");
+        let second = dir.join("second.zip");
+
+        write_archive(spec, &base_id, &first, "builder", "theme", "background")
+            .expect("cannot write first archive");
+        write_archive(spec, &base_id, &second, "builder", "theme", "background")
+            .expect("cannot write second archive");
+
+        assert_eq!(
+            fs::read(&first).expect("cannot read first archive"),
+            fs::read(&second).expect("cannot read second archive"),
+            "archive bytes differ between identical builds"
+        );
+
+        let file = fs::File::open(&first).expect("cannot open first archive");
+        let mut archive = ZipArchive::new(file).expect("first archive is invalid");
+        for entry in [
+            format!("{base_id}.metainfo.xml"),
+            format!("config/cosmic/{base_id}.Theme/v2/base"),
+            format!("config/cosmic/{base_id}.Builder/v2/base"),
+            format!("config/cosmic/{base_id}.Background/v1/base"),
+            format!("config/cosmic/{base_id}.Background/v1/same-on-all"),
+        ] {
+            assert!(
+                archive.by_name(&entry).is_ok(),
+                "archive is missing {entry}"
+            );
+        }
+
+        fs::remove_dir_all(&dir).expect("cannot remove test directory");
+    }
+
+    #[test]
+    fn metainfo_contains_release_metadata() {
+        let xml = metainfo(modes()[0]);
+        assert!(xml.contains("<id>io.github.viotils.minimal-violet-dark</id>"));
+        assert!(xml.contains("<name>Viotils</name>"));
+        assert!(xml.contains("<value key=\"x-cosmic-version\">0.1.0</value>"));
+    }
+
+    #[test]
+    fn sha256_hex_uses_standard_encoding() {
+        assert_eq!(
+            sha256_hex(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+    }
 }
